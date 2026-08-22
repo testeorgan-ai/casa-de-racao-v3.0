@@ -21,6 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="config.js"></script>
 
   <style>
@@ -357,9 +358,13 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+  function mostrarAlerta(mensagem, tipo = 'info') {
+    return Swal.fire({ icon: tipo, text: mensagem, confirmButtonColor: '#f59e0b' });
+  }
+
   // 1. Configuração Supabase (carregada de config.js)
   if (typeof CONFIG === 'undefined') {
-    alert('❌ Erro: arquivo config.js não encontrado!\nCopie config.example.js para config.js e preencha com seus dados.');
+    mostrarAlerta('Erro: arquivo config.js não encontrado! Copie config.example.js para config.js e preencha com seus dados.', 'error');
     throw new Error('CONFIG não definido');
   }
   const supabaseClient = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY);
@@ -425,7 +430,7 @@
       renderizarVitrine(listaProdutosGeral);
     } catch (erro) {
       console.error('Erro Supabase:', erro.message);
-      alert('Erro ao carregar os dados do banco.');
+      mostrarAlerta('Erro ao carregar os dados do banco.', 'error');
     }
   }
 
@@ -756,13 +761,13 @@
 
   async function enviarAvaliacao() {
     if (avaliacaoEmEdicao.classificacao === 0) {
-      alert('Por favor, selecione uma classificação!');
+      mostrarAlerta('Por favor, selecione uma classificação!', 'warning');
       return;
     }
 
     const nome = document.getElementById('avaliacao-nome').value.trim();
     if (!nome) {
-      alert('Por favor, digite seu nome!');
+      mostrarAlerta('Por favor, digite seu nome!', 'warning');
       return;
     }
 
@@ -782,10 +787,10 @@
 
       if (error) throw error;
 
-      alert('✅ Obrigado pela avaliação! Ela será revisada e publicada em breve.');
+      mostrarAlerta('Obrigado pela avaliação! Ela será revisada e publicada em breve.', 'success');
       fecharModalAvaliacao();
     } catch(e) {
-      alert('Erro ao enviar avaliação: ' + e.message);
+      mostrarAlerta('Erro ao enviar avaliação: ' + e.message, 'error');
     } finally {
       btn.innerText = 'Enviar Avaliação';
       btn.disabled = false;
@@ -862,7 +867,7 @@
     const bairro = document.getElementById('cliente-bairro').value.trim();
 
     if (!nome || !rua || !numero || !bairro) {
-      alert("Por favor, preencha todos os campos do endereço para enviar o pedido.");
+      mostrarAlerta('Por favor, preencha todos os campos do endereço para enviar o pedido.', 'warning');
       return;
     }
 
@@ -944,7 +949,7 @@
 
       if (error) {
         console.error('Erro ao salvar pedido:', error);
-        alert('⚠️ Pedido criado mas não foi salvo no banco. Tente novamente mais tarde.');
+        mostrarAlerta('Pedido criado, mas não foi salvo no banco. Tente novamente mais tarde.', 'warning');
       } else {
         if (formaPagamento === 'pix' && pedidoCriado?.id) {
           const { data: cobrancaPix, error: erroPix } = await supabaseClient.functions.invoke('criar-cobranca-pix', {

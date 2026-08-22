@@ -8,6 +8,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <style> body { font-family: 'Inter', sans-serif; } </style>
@@ -45,11 +46,15 @@
   </div>
 
   <script>
+    function mostrarAlerta(mensagem, tipo = 'info') {
+      return Swal.fire({ icon: tipo, text: mensagem, confirmButtonColor: '#f59e0b' });
+    }
+
     lucide.createIcons();
 
     // 🔐 Configuração segura carregada de config.js
     if (typeof CONFIG === 'undefined') {
-      alert('❌ Erro: arquivo config.js não encontrado!\nCopie config.example.js para config.js e preencha com seus dados.');
+      mostrarAlerta('Erro: arquivo config.js não encontrado! Copie config.example.js para config.js e preencha com seus dados.', 'error');
       throw new Error('CONFIG não definido');
     }
     const supabaseClient = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY);
