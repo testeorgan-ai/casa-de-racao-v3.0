@@ -264,7 +264,7 @@
     <section id="aba-categorias" class="aba-oculta flex-1 overflow-auto p-4 md:p-8">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mb-8">
         <h3 class="font-bold text-slate-800 mb-4 text-lg">Criar Nova Categoria</h3>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
           <div>
             <label class="block text-sm font-bold text-slate-700 mb-1">Título Visual</label>
             <input type="text" id="cat-novo-titulo" placeholder="Como aparece na loja" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 outline-none">
@@ -272,6 +272,10 @@
           <div>
             <label class="block text-sm font-bold text-slate-700 mb-1">Identificador (Slug)</label>
             <input type="text" id="cat-novo-slug" placeholder="sem espaço/acento" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 outline-none">
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1">Emoji</label>
+            <input type="text" id="cat-novo-emoji" placeholder="Ex.: 🐶" maxlength="4" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 outline-none text-center text-xl">
           </div>
           <button onclick="salvarCategoria()" class="bg-slate-900 hover:bg-slate-800 text-white px-6 py-2.5 rounded-xl font-bold shadow-sm transition h-[46px]">
             Adicionar Categoria
@@ -283,6 +287,7 @@
           <table class="w-full text-left border-collapse min-w-[500px]">
             <thead>
               <tr class="bg-slate-50 text-slate-500 text-xs md:text-sm uppercase tracking-wider border-b border-slate-200">
+                <th class="p-4 font-semibold">Emoji</th>
                 <th class="p-4 font-semibold">Título Visual</th>
                 <th class="p-4 font-semibold">Identificador (Slug)</th>
                 <th class="p-4 font-semibold text-right">Ação</th>
@@ -546,13 +551,26 @@
     }
 
     // --- CATEGORIAS ---
+    function emojiPorCategoria(slug) {
+      const emojis = {
+        racao: '🍖',
+        racoes: '🍖',
+        brinquedos: '🧸',
+        medicamentos: '💊',
+        acessorios: '🦴',
+        higiene: '🧼'
+      };
+      return emojis[slug] || '🐾';
+    }
+
     async function carregarCategorias() {
       const { data } = await supabaseClient.from('categorias').select('*').order('id', { ascending: true });
       categoriasAdmin = data || [];
       const tbody = document.getElementById('tabela-categorias'); tbody.innerHTML = '';
       const select = document.getElementById('prod-categoria'); select.innerHTML = '';
       categoriasAdmin.forEach(cat => {
-        tbody.innerHTML += `<tr class="border-b"><td class="p-4 font-bold">${cat.titulo}</td><td class="p-4 text-slate-500 font-mono text-sm">${cat.slug}</td><td class="p-4 text-right"><button onclick="excluirCategoria(${cat.id})" class="text-red-500 hover:bg-red-50 p-2 rounded-lg"><i data-lucide="trash-2" class="w-5 h-5"></i></button></td></tr>`;
+        const emoji = cat.emoji || emojiPorCategoria(cat.slug);
+        tbody.innerHTML += `<tr class="border-b"><td class="p-4 text-xl">${emoji}</td><td class="p-4 font-bold">${cat.titulo}</td><td class="p-4 text-slate-500 font-mono text-sm">${cat.slug}</td><td class="p-4 text-right"><button onclick="excluirCategoria(${cat.id})" class="text-red-500 hover:bg-red-50 p-2 rounded-lg"><i data-lucide="trash-2" class="w-5 h-5"></i></button></td></tr>`;
         select.innerHTML += `<option value="${cat.slug}">${cat.titulo}</option>`;
       });
       lucide.createIcons();
@@ -560,9 +578,10 @@
     async function salvarCategoria() {
       const titulo = document.getElementById('cat-novo-titulo').value.trim();
       let slug = document.getElementById('cat-novo-slug').value.trim().toLowerCase().replace(/[^a-z0-9]/g, ''); 
+      const emoji = document.getElementById('cat-novo-emoji').value.trim() || emojiPorCategoria(slug);
       if(!titulo || !slug) return alert('Preencha os dois campos!');
-      const { error } = await supabaseClient.from('categorias').insert([{ titulo, slug }]);
-      if (!error) { document.getElementById('cat-novo-titulo').value=''; document.getElementById('cat-novo-slug').value=''; carregarCategorias(); alert('Criado!'); }
+      const { error } = await supabaseClient.from('categorias').insert([{ titulo, slug, emoji }]);
+      if (!error) { document.getElementById('cat-novo-titulo').value=''; document.getElementById('cat-novo-slug').value=''; document.getElementById('cat-novo-emoji').value=''; carregarCategorias(); alert('Criado!'); }
     }
     async function excluirCategoria(id) {
       if(confirm('Apagar categoria?')) { await supabaseClient.from('categorias').delete().eq('id', id); carregarCategorias(); }

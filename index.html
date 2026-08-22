@@ -457,6 +457,18 @@
   }
 
   // 5. Renderiza Vitrine Dinâmica
+  function emojiPorCategoria(slug) {
+    const emojis = {
+      racao: '🍖',
+      racoes: '🍖',
+      brinquedos: '🧸',
+      medicamentos: '💊',
+      acessorios: '🦴',
+      higiene: '🧼'
+    };
+    return emojis[slug] || '🐾';
+  }
+
   function renderizarVitrine(produtos) {
     const vitrine = document.getElementById('vitrine-dinamica');
     vitrine.innerHTML = ''; 
@@ -499,7 +511,7 @@
       const secaoHtml = `
         <div class="mb-16">
           <div class="flex items-center justify-between mb-5">
-            <h3 class="text-2xl font-black text-slate-900">${categoria.titulo}</h3>
+            <h3 class="text-2xl font-black text-slate-900">${categoria.emoji || emojiPorCategoria(categoria.slug)} ${categoria.titulo}</h3>
           </div>
           <div class="flex gap-6 overflow-x-auto pb-4 scrollbar-hide">
             ${cartoesHtml}
@@ -979,7 +991,8 @@
     
     // Limpa carrinho
     carrinho = [];
-    cupomAplicado = null;
+    salvarCarrinhoLocalstorage();
+    removerCupom();
     atualizarCarrinhoVisual();
     fecharCarrinho();
   }

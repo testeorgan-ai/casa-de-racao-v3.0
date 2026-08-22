@@ -47,11 +47,31 @@ const CONFIG = {
 };
 ```
 
-### 3️⃣ Testar funcionamento
+### 3️⃣ Criar o bucket de imagens no Supabase
+
+O painel administrativo envia as imagens do banner e dos produtos para o Storage do Supabase. Antes de cadastrar imagens:
+
+1. Abra o projeto correto no **Supabase Dashboard**.
+2. Acesse **Storage** e clique em **New bucket**.
+3. Crie um bucket com o nome exato:
+
+```text
+produtos-imagens
+```
+
+4. Marque o bucket como **público**.
+5. Não é necessário criar subpastas. O sistema salva os arquivos diretamente na raiz do bucket com estes nomes:
+   - `hero-<timestamp>.webp` para a imagem principal do site
+   - `produto-<timestamp>.webp` para as imagens dos produtos
+
+O nome do bucket precisa ser exatamente `produtos-imagens`, pois é o nome configurado no arquivo `admin.html`. Sem esse bucket, o cadastro ou a atualização de imagens apresentará erro.
+
+### 4️⃣ Testar funcionamento
 
 - Abra `index.html` no navegador → deve funcionar normalmente
 - Abra `login.html` → deve fazer login normalmente
 - Abra `admin.html` → deve abrir o painel normalmente
+- No painel, teste o upload de uma imagem de banner e de um produto
 
 Se ver mensagem de erro **"arquivo config.js não encontrado"**, significa que você ainda não criou o arquivo.
 
