@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Painel Administrativo | PetShop Express</title>
+  <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/616/616430.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -165,6 +166,29 @@
                 <input type="text" id="conf-banner-sub" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 outline-none">
               </div>
             </div>
+          </div>
+
+          <div class="p-5 border border-emerald-200 rounded-xl bg-emerald-50">
+            <h4 class="font-bold text-slate-800 mb-4 flex items-center gap-2"><i data-lucide="qr-code" class="w-5 h-5 text-emerald-600"></i> Dados do PIX</h4>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="md:col-span-2">
+                <label class="block text-sm font-bold text-slate-700 mb-1">Chave PIX</label>
+                <input type="text" id="conf-pix-chave" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-emerald-400">
+              </div>
+              <div>
+                <label class="block text-sm font-bold text-slate-700 mb-1">Nome do recebedor</label>
+                <input type="text" id="conf-pix-beneficiario" placeholder="Nome da loja ou titular" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-emerald-400">
+              </div>
+              <div>
+                <label class="block text-sm font-bold text-slate-700 mb-1">Cidade</label>
+                <input type="text" id="conf-pix-cidade" placeholder="Ex.: Mongaguá" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-emerald-400">
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-sm font-bold text-slate-700 mb-1">Instruções para o cliente</label>
+                <textarea id="conf-pix-instrucoes" rows="2" placeholder="Envie o comprovante pelo WhatsApp após o pagamento." class="w-full border border-slate-300 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-emerald-400"></textarea>
+              </div>
+            </div>
+            <p class="text-xs text-slate-500 mt-3">Esses dados serão exibidos somente quando o cliente escolher PIX.</p>
           </div>
 
           <div class="flex justify-end">
@@ -475,6 +499,10 @@
         document.getElementById('conf-hero-img-atual').value = data.hero_imagem_url || '';
         document.getElementById('conf-banner-titulo').value = data.banner_titulo || '';
         document.getElementById('conf-banner-sub').value = data.banner_subtitulo || '';
+        document.getElementById('conf-pix-chave').value = data.pix_chave || '';
+        document.getElementById('conf-pix-beneficiario').value = data.pix_beneficiario || '';
+        document.getElementById('conf-pix-cidade').value = data.pix_cidade || '';
+        document.getElementById('conf-pix-instrucoes').value = data.pix_instrucoes || '';
       }
     }
 
@@ -500,7 +528,11 @@
           hero_produto_nome: document.getElementById('conf-hero-nome').value,
           hero_produto_preco: parseFloat(document.getElementById('conf-hero-preco').value) || 0,
           banner_titulo: document.getElementById('conf-banner-titulo').value,
-          banner_subtitulo: document.getElementById('conf-banner-sub').value
+          banner_subtitulo: document.getElementById('conf-banner-sub').value,
+          pix_chave: document.getElementById('conf-pix-chave').value.trim(),
+          pix_beneficiario: document.getElementById('conf-pix-beneficiario').value.trim(),
+          pix_cidade: document.getElementById('conf-pix-cidade').value.trim(),
+          pix_instrucoes: document.getElementById('conf-pix-instrucoes').value.trim()
         };
 
         const { error } = await supabaseClient.from('configuracoes').update(payload).eq('id', 1);

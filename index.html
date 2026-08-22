@@ -273,6 +273,22 @@
       </div>
     </div>
 
+    <div class="px-6 py-5 border-t border-slate-100 bg-white">
+      <label for="forma-pagamento" class="block text-sm font-bold text-slate-800 mb-2">Forma de pagamento</label>
+      <select id="forma-pagamento" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-amber-400 outline-none text-sm">
+        <option value="pix">PIX - confirmar pelo WhatsApp</option>
+        <option value="whatsapp">Combinar pagamento pelo WhatsApp</option>
+      </select>
+      <div id="dados-pix-checkout" class="hidden mt-3 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-slate-700">
+        <p class="font-bold text-emerald-700 mb-2">Pagamento via PIX</p>
+        <p>Chave: <strong id="pix-chave-checkout">Configure no painel</strong></p>
+        <p>Recebedor: <span id="pix-beneficiario-checkout">-</span></p>
+        <p>Cidade: <span id="pix-cidade-checkout">-</span></p>
+        <p id="pix-instrucoes-checkout" class="text-xs text-slate-500 mt-2"></p>
+      </div>
+      <p id="aviso-pix-checkout" class="text-xs text-slate-500 mt-2">Escolha PIX para ver os dados de pagamento.</p>
+    </div>
+
     <div class="p-6 border-t border-slate-100 bg-slate-50">
       <div class="flex items-center justify-between mb-4">
         <span class="text-slate-500 font-bold">Total a Pagar:</span>
@@ -381,6 +397,7 @@
   async function iniciarSistema() {
     carregarCarrinhoDoLocalstorage();  // Carrega carrinho salvo
     await buscarDadosDoBanco();
+    configurarFormaPagamento();
     configurarBusca(); 
   }
 
@@ -394,6 +411,7 @@
         document.getElementById('hero-preco').innerText = `R$ ${Number(configData.hero_produto_preco).toFixed(2).replace('.', ',')}`;
         document.getElementById('banner-titulo').innerText = configData.banner_titulo;
         document.getElementById('banner-subtitulo').innerText = configData.banner_subtitulo;
+        window.dadosPix = configData;
       }
 
       const { data: categoriasData, error: errCat } = await supabaseClient.from('categorias').select('*');
@@ -409,6 +427,28 @@
       console.error('Erro Supabase:', erro.message);
       alert('Erro ao carregar os dados do banco.');
     }
+  }
+
+  function configurarFormaPagamento() {
+    const seletor = document.getElementById('forma-pagamento');
+    const painelPix = document.getElementById('dados-pix-checkout');
+    const avisoPix = document.getElementById('aviso-pix-checkout');
+    if (!seletor) return;
+
+    function atualizarDadosPix() {
+      const usandoPix = seletor.value === 'pix';
+      painelPix.classList.toggle('hidden', !usandoPix);
+      avisoPix.classList.toggle('hidden', usandoPix);
+      if (usandoPix && window.dadosPix) {
+        document.getElementById('pix-chave-checkout').innerText = window.dadosPix.pix_chave || 'Chave ainda não configurada';
+        document.getElementById('pix-beneficiario-checkout').innerText = window.dadosPix.pix_beneficiario || '-';
+        document.getElementById('pix-cidade-checkout').innerText = window.dadosPix.pix_cidade || '-';
+        document.getElementById('pix-instrucoes-checkout').innerText = window.dadosPix.pix_instrucoes || '';
+      }
+    }
+
+    seletor.addEventListener('change', atualizarDadosPix);
+    atualizarDadosPix();
   }
 
   // 5. Renderiza Vitrine Dinâmica
@@ -866,12 +906,25 @@
       mensagem += `*DESCONTO: -R$ ${cupomAplicado.desconto_total.toFixed(2).replace('.', ',')}*\n`;
     }
     mensagem += `*TOTAL A PAGAR: R$ ${valorFinal.toFixed(2).replace('.', ',')}*\n\n`;
+    const formaPagamento = document.getElementById('forma-pagamento').value;
+    const descricaoPagamento = formaPagamento === 'pix'
+      ? 'PIX (aguardando confirmação pelo WhatsApp)'
+      : 'A combinar pelo WhatsApp';
+    mensagem += `*FORMA DE PAGAMENTO: ${descricaoPagamento}*\n\n`;
+    if (formaPagamento === 'pix' && window.dadosPix?.pix_chave) {
+      mensagem += `*DADOS PARA PAGAMENTO PIX:*\n`;
+      mensagem += `Chave: ${window.dadosPix.pix_chave}\n`;
+      mensagem += `Recebedor: ${window.dadosPix.pix_beneficiario || '-'}\n`;
+      mensagem += `Cidade: ${window.dadosPix.pix_cidade || '-'}\n`;
+      if (window.dadosPix.pix_instrucoes) mensagem += `${window.dadosPix.pix_instrucoes}\n`;
+      mensagem += `\n`;
+    }
     mensagem += `Pedido gerado pelo site. Aguardando confirmação!`;
 
     // Salva pedido no banco ANTES de enviar WhatsApp
     try {
       const numeroPedido = `PED-${Date.now()}`;
-      const { error } = await supabaseClient.from('pedidos').insert([{
+      const { data: pedidoCriado, error } = await supabaseClient.from('pedidos').insert([{
         numero_pedido: numeroPedido,
         cliente_nome: nome,
         cliente_email: document.getElementById('cliente-email')?.value || '',
@@ -884,13 +937,27 @@
         cupom_codigo: cupomAplicado ? cupomAplicado.codigo : null,
         desconto_cupom: desconto,
         valor_total: valorFinal,
+        forma_pagamento: formaPagamento,
+        status_pagamento: 'pendente',
         status: 'pendente'
-      }]);
+      }]).select('id').single();
 
       if (error) {
         console.error('Erro ao salvar pedido:', error);
         alert('⚠️ Pedido criado mas não foi salvo no banco. Tente novamente mais tarde.');
       } else {
+        if (formaPagamento === 'pix' && pedidoCriado?.id) {
+          const { data: cobrancaPix, error: erroPix } = await supabaseClient.functions.invoke('criar-cobranca-pix', {
+            body: { pedidoId: pedidoCriado.id }
+          });
+
+          if (!erroPix && cobrancaPix?.invoiceUrl) {
+            mensagem += `\n\n*PAGAMENTO PIX:*\n${cobrancaPix.invoiceUrl}`;
+          } else if (erroPix) {
+            console.error('Não foi possível gerar a cobrança PIX:', erroPix);
+          }
+        }
+
         // Adiciona número do pedido na mensagem
         mensagem = `*Pedido #${numeroPedido}*\n\n` + mensagem;
       }
