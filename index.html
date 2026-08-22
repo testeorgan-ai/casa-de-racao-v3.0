@@ -233,8 +233,8 @@
   <span id="preco-total-flutuante" class="font-black text-amber-400 text-lg">R$ 0,00</span>
 </div>
 
-<div id="modal-carrinho" onclick="fecharCarrinho()" class="fixed inset-0 bg-slate-900/70 z-[100] hidden items-center justify-center p-4 transition-opacity">
-  <div onclick="event.stopPropagation()" class="bg-white w-full max-w-md max-h-[90vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+<div id="modal-carrinho" onclick="fecharCarrinho()" class="fixed inset-0 bg-slate-900/70 z-50 hidden items-center justify-center p-4 transition-opacity">
+  <div onclick="event.stopPropagation()" class="bg-white w-full max-w-md max-h-[90vh] rounded-3xl shadow-2xl flex flex-col overflow-y-auto overscroll-contain">
     
     <div class="flex items-center justify-between p-6 border-b border-slate-100">
       <h3 class="text-2xl font-black text-slate-900">Seu Pedido</h3>
@@ -307,8 +307,8 @@
 </div>
 
 <!-- MODAL DE AVALIAÇÃO -->
-<div id="modal-avaliacao" onclick="fecharModalAvaliacao()" class="fixed inset-0 bg-slate-900/70 z-[100] hidden items-center justify-center p-4 transition-opacity">
-  <div onclick="event.stopPropagation()" class="bg-white w-full max-w-md rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+<div id="modal-avaliacao" onclick="fecharModalAvaliacao()" class="fixed inset-0 bg-slate-900/70 z-50 hidden items-center justify-center p-4 transition-opacity">
+  <div onclick="event.stopPropagation()" class="bg-white w-full max-w-md max-h-[90vh] rounded-3xl shadow-2xl flex flex-col overflow-y-auto overscroll-contain">
     <div class="flex items-center justify-between p-6 border-b border-slate-100">
       <h3 class="text-2xl font-black text-slate-900">Avaliar Produto</h3>
       <button onclick="fecharModalAvaliacao()" class="text-slate-500 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 p-2 rounded-full transition">
@@ -616,12 +616,14 @@
   function abrirCarrinho() {
     document.getElementById('modal-carrinho').classList.remove('hidden');
     document.getElementById('modal-carrinho').classList.add('flex');
+    document.body.classList.add('overflow-hidden');
     renderizarItensNoModal();
   }
 
   function fecharCarrinho() {
     document.getElementById('modal-carrinho').classList.add('hidden');
     document.getElementById('modal-carrinho').classList.remove('flex');
+    document.body.classList.remove('overflow-hidden');
   }
 
   function alterarQuantidade(idProduto, mudanca) {
@@ -733,11 +735,13 @@
     
     document.getElementById('modal-avaliacao').classList.remove('hidden');
     document.getElementById('modal-avaliacao').classList.add('flex');
+    document.body.classList.add('overflow-hidden');
   }
 
   function fecharModalAvaliacao() {
     document.getElementById('modal-avaliacao').classList.add('hidden');
     document.getElementById('modal-avaliacao').classList.remove('flex');
+    document.body.classList.remove('overflow-hidden');
   }
 
   function selecionarEstrela(numero) {
