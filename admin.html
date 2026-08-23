@@ -8,6 +8,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
@@ -203,7 +204,7 @@
     <section id="aba-cupons" class="aba-oculta flex-1 overflow-auto p-4 md:p-8">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mb-8">
         <h3 class="font-bold text-slate-800 mb-6 text-xl">Criar Novo Cupom de Desconto</h3>
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
           <div>
             <label class="block text-sm font-bold text-slate-700 mb-1">Código do Cupom</label>
             <input type="text" id="cupom-codigo" placeholder="Ex: DESC10" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 outline-none uppercase">
@@ -218,6 +219,14 @@
           <div>
             <label class="block text-sm font-bold text-slate-700 mb-1">Valor do Desconto</label>
             <input type="number" step="0.01" id="cupom-valor" placeholder="10" min="0" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 outline-none">
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1">Compra mínima (R$)</label>
+            <input type="number" step="0.01" id="cupom-minimo" placeholder="0" min="0" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 outline-none">
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1">Validade</label>
+            <input type="date" id="cupom-validade" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 outline-none">
           </div>
           <button onclick="salvarCupom()" class="bg-amber-400 hover:bg-amber-500 text-slate-900 px-6 py-2.5 rounded-xl font-bold shadow-sm transition h-[46px]">
             Criar Cupom
@@ -273,10 +282,6 @@
             <label class="block text-sm font-bold text-slate-700 mb-1">Identificador (Slug)</label>
             <input type="text" id="cat-novo-slug" placeholder="sem espaço/acento" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 outline-none">
           </div>
-          <div>
-            <label class="block text-sm font-bold text-slate-700 mb-1">Emoji</label>
-            <input type="text" id="cat-novo-emoji" placeholder="Ex.: 🐶" maxlength="4" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 outline-none text-center text-xl">
-          </div>
           <button onclick="salvarCategoria()" class="bg-slate-900 hover:bg-slate-800 text-white px-6 py-2.5 rounded-xl font-bold shadow-sm transition h-[46px]">
             Adicionar Categoria
           </button>
@@ -287,7 +292,6 @@
           <table class="w-full text-left border-collapse min-w-[500px]">
             <thead>
               <tr class="bg-slate-50 text-slate-500 text-xs md:text-sm uppercase tracking-wider border-b border-slate-200">
-                <th class="p-4 font-semibold">Emoji</th>
                 <th class="p-4 font-semibold">Título Visual</th>
                 <th class="p-4 font-semibold">Identificador (Slug)</th>
                 <th class="p-4 font-semibold text-right">Ação</th>
@@ -342,6 +346,18 @@
     <section id="aba-pedidos" class="aba-oculta flex-1 overflow-auto p-4 md:p-8">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mb-6">
         <h3 class="font-bold text-slate-800 text-xl mb-4">Pedidos Recebidos</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
+          <input id="busca-pedidos" type="search" placeholder="Buscar número ou cliente" oninput="filtrarPedidos()" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-amber-400">
+          <select id="filtro-status-pedidos" onchange="filtrarPedidos()" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-amber-400">
+            <option value="">Todos os status</option>
+            <option value="pendente">Pendente</option>
+            <option value="confirmado">Confirmado</option>
+            <option value="em_entrega">Em entrega</option>
+            <option value="entregue">Entregue</option>
+            <option value="cancelado">Cancelado</option>
+          </select>
+          <input id="filtro-data-pedidos" type="date" onchange="filtrarPedidos()" class="w-full border border-slate-300 rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-amber-400">
+        </div>
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div class="bg-amber-50 rounded-xl p-4 border border-amber-200">
             <p class="text-xs text-amber-600 font-bold uppercase">Pedidos Pendentes</p>
@@ -371,6 +387,7 @@
                 <th class="p-4 font-semibold">Total</th>
                 <th class="p-4 font-semibold">Status</th>
                 <th class="p-4 font-semibold">Data</th>
+                <th class="p-4 font-semibold">Notas internas</th>
                 <th class="p-4 font-semibold text-right">Ações</th>
               </tr>
             </thead>
@@ -434,11 +451,28 @@
   </div>
 
   <script>
+    function mostrarAlerta(mensagem, tipo = 'info') {
+      return Swal.fire({ icon: tipo, text: mensagem, confirmButtonColor: '#f59e0b' });
+    }
+
+    async function confirmarAcao(mensagem) {
+      const resultado = await Swal.fire({
+        icon: 'warning',
+        text: mensagem,
+        showCancelButton: true,
+        confirmButtonText: 'Confirmar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#dc2626',
+        cancelButtonColor: '#64748b'
+      });
+      return resultado.isConfirmed;
+    }
+
     lucide.createIcons();
 
     // 🔐 Configuração segura carregada de config.js
     if (typeof CONFIG === 'undefined') {
-      alert('❌ Erro: arquivo config.js não encontrado!\nCopie config.example.js para config.js e preencha com seus dados.');
+      mostrarAlerta('Erro: arquivo config.js não encontrado! Copie config.example.js para config.js e preencha com seus dados.', 'error');
       throw new Error('CONFIG não definido');
     }
 
@@ -542,35 +576,22 @@
 
         const { error } = await supabaseClient.from('configuracoes').update(payload).eq('id', 1);
         if (error) throw error;
-        alert('Promoções atualizadas com sucesso!');
+        mostrarAlerta('Promoções atualizadas com sucesso!', 'success');
       } catch(e) {
-        alert('Erro: ' + e.message);
+        mostrarAlerta('Erro: ' + e.message, 'error');
       } finally {
         btn.innerText = 'Salvar Alterações no Site'; btn.disabled = false;
       }
     }
 
     // --- CATEGORIAS ---
-    function emojiPorCategoria(slug) {
-      const emojis = {
-        racao: '🍖',
-        racoes: '🍖',
-        brinquedos: '🧸',
-        medicamentos: '💊',
-        acessorios: '🦴',
-        higiene: '🧼'
-      };
-      return emojis[slug] || '🐾';
-    }
-
     async function carregarCategorias() {
       const { data } = await supabaseClient.from('categorias').select('*').order('id', { ascending: true });
       categoriasAdmin = data || [];
       const tbody = document.getElementById('tabela-categorias'); tbody.innerHTML = '';
       const select = document.getElementById('prod-categoria'); select.innerHTML = '';
       categoriasAdmin.forEach(cat => {
-        const emoji = cat.emoji || emojiPorCategoria(cat.slug);
-        tbody.innerHTML += `<tr class="border-b"><td class="p-4 text-xl">${emoji}</td><td class="p-4 font-bold">${cat.titulo}</td><td class="p-4 text-slate-500 font-mono text-sm">${cat.slug}</td><td class="p-4 text-right"><button onclick="excluirCategoria(${cat.id})" class="text-red-500 hover:bg-red-50 p-2 rounded-lg"><i data-lucide="trash-2" class="w-5 h-5"></i></button></td></tr>`;
+        tbody.innerHTML += `<tr class="border-b"><td class="p-4 font-bold">${cat.titulo}</td><td class="p-4 text-slate-500 font-mono text-sm">${cat.slug}</td><td class="p-4 text-right"><button onclick="excluirCategoria(${cat.id})" class="text-red-500 hover:bg-red-50 p-2 rounded-lg"><i data-lucide="trash-2" class="w-5 h-5"></i></button></td></tr>`;
         select.innerHTML += `<option value="${cat.slug}">${cat.titulo}</option>`;
       });
       lucide.createIcons();
@@ -578,13 +599,17 @@
     async function salvarCategoria() {
       const titulo = document.getElementById('cat-novo-titulo').value.trim();
       let slug = document.getElementById('cat-novo-slug').value.trim().toLowerCase().replace(/[^a-z0-9]/g, ''); 
-      const emoji = document.getElementById('cat-novo-emoji').value.trim() || emojiPorCategoria(slug);
-      if(!titulo || !slug) return alert('Preencha os dois campos!');
-      const { error } = await supabaseClient.from('categorias').insert([{ titulo, slug, emoji }]);
-      if (!error) { document.getElementById('cat-novo-titulo').value=''; document.getElementById('cat-novo-slug').value=''; document.getElementById('cat-novo-emoji').value=''; carregarCategorias(); alert('Criado!'); }
+      if(!titulo || !slug) return mostrarAlerta('Preencha os dois campos!', 'warning');
+      const { error } = await supabaseClient.from('categorias').insert([{ titulo, slug }]);
+      if (error) return mostrarAlerta('Erro: ' + error.message, 'error');
+      document.getElementById('cat-novo-titulo').value=''; document.getElementById('cat-novo-slug').value=''; carregarCategorias(); mostrarAlerta('Criado!', 'success');
     }
     async function excluirCategoria(id) {
-      if(confirm('Apagar categoria?')) { await supabaseClient.from('categorias').delete().eq('id', id); carregarCategorias(); }
+      if(await confirmarAcao('Apagar categoria?')) {
+        const { error } = await supabaseClient.from('categorias').delete().eq('id', id);
+        if (error) return mostrarAlerta('Erro: ' + error.message, 'error');
+        carregarCategorias();
+      }
     }
 
     // --- PRODUTOS ---
@@ -640,10 +665,10 @@
         if (!finalImageUrl) throw new Error('Envie uma imagem.');
         const dados = { nome: document.getElementById('prod-nome').value, preco: parseFloat(document.getElementById('prod-preco').value), categoria: document.getElementById('prod-categoria').value, descricao: document.getElementById('prod-descricao').value, tag_texto: document.getElementById('prod-tag-texto').value, tag_cor: document.getElementById('prod-tag-cor').value, imagem_url: finalImageUrl };
         if (id) await supabaseClient.from('produtos').update(dados).eq('id', id); else await supabaseClient.from('produtos').insert([dados]);
-        fecharModal(); carregarProdutos(); alert('Salvo com sucesso!');
-      } catch (error) { alert('Erro: ' + error.message); } finally { btn.innerHTML = 'Salvar Produto'; btn.disabled = false; }
+        fecharModal(); carregarProdutos(); mostrarAlerta('Salvo com sucesso!', 'success');
+      } catch (error) { mostrarAlerta('Erro: ' + error.message, 'error'); } finally { btn.innerHTML = 'Salvar Produto'; btn.disabled = false; }
     }
-    async function excluirProduto(id) { if(confirm('Excluir?')) { await supabaseClient.from('produtos').delete().eq('id', id); carregarProdutos(); } }
+    async function excluirProduto(id) { if(await confirmarAcao('Excluir?')) { const { error } = await supabaseClient.from('produtos').delete().eq('id', id); if (error) return mostrarAlerta('Erro: ' + error.message, 'error'); carregarProdutos(); } }
 
     async function carregarGaleria() {
       const grid = document.getElementById('grid-midia'); grid.innerHTML = '<p class="text-slate-400">Buscando imagens...</p>';
@@ -682,10 +707,12 @@
       const codigo = document.getElementById('cupom-codigo').value.trim().toUpperCase();
       const tipo = document.getElementById('cupom-tipo').value;
       const valor = parseFloat(document.getElementById('cupom-valor').value);
+      const valorMinimo = parseFloat(document.getElementById('cupom-minimo').value) || 0;
+      const dataExpiracao = document.getElementById('cupom-validade').value || null;
 
-      if (!codigo || !valor) return alert('Preencha código e valor!');
-      if (valor <= 0) return alert('Valor deve ser maior que 0!');
-      if (tipo === 'percentual' && valor > 100) return alert('Desconto percentual não pode ser maior que 100%!');
+      if (!codigo || !valor) return mostrarAlerta('Preencha código e valor!', 'warning');
+      if (valor <= 0) return mostrarAlerta('Valor deve ser maior que 0!', 'warning');
+      if (tipo === 'percentual' && valor > 100) return mostrarAlerta('Desconto percentual não pode ser maior que 100%!', 'warning');
 
       try {
         const { error } = await supabaseClient.from('cupons').insert([{
@@ -694,16 +721,20 @@
           valor,
           ativo: true,
           usos: 0,
-          limite_uso: null
+          limite_uso: null,
+          valor_minimo: valorMinimo,
+          data_expiracao: dataExpiracao
         }]);
         if (error) throw error;
 
         document.getElementById('cupom-codigo').value = '';
         document.getElementById('cupom-valor').value = '';
+        document.getElementById('cupom-minimo').value = '';
+        document.getElementById('cupom-validade').value = '';
         carregarCupons();
-        alert('✅ Cupom criado com sucesso!');
+        mostrarAlerta('Cupom criado com sucesso!', 'success');
       } catch(e) {
-        alert('Erro: ' + e.message);
+        mostrarAlerta('Erro: ' + e.message, 'error');
       }
     }
 
@@ -713,18 +744,18 @@
         if (error) throw error;
         carregarCupons();
       } catch(e) {
-        alert('Erro: ' + e.message);
+        mostrarAlerta('Erro: ' + e.message, 'error');
       }
     }
 
     async function excluirCupom(id) {
-      if (confirm('Excluir cupom?')) {
+      if (await confirmarAcao('Excluir cupom?')) {
         try {
           const { error } = await supabaseClient.from('cupons').delete().eq('id', id);
           if (error) throw error;
           carregarCupons();
         } catch(e) {
-          alert('Erro: ' + e.message);
+          mostrarAlerta('Erro: ' + e.message, 'error');
         }
       }
     }
@@ -780,7 +811,7 @@
 
         lucide.createIcons();
       } catch(e) {
-        alert('Erro ao carregar avaliações: ' + e.message);
+        mostrarAlerta('Erro ao carregar avaliações: ' + e.message, 'error');
       }
     }
 
@@ -790,29 +821,83 @@
         if (error) throw error;
         carregarAvaliacoes();
       } catch(e) {
-        alert('Erro: ' + e.message);
+        mostrarAlerta('Erro: ' + e.message, 'error');
       }
     }
 
     async function excluirAvaliacao(id) {
-      if (confirm('Excluir avaliação?')) {
+      if (await confirmarAcao('Excluir avaliação?')) {
         try {
           const { error } = await supabaseClient.from('avaliacoes').delete().eq('id', id);
           if (error) throw error;
           carregarAvaliacoes();
         } catch(e) {
-          alert('Erro: ' + e.message);
+          mostrarAlerta('Erro: ' + e.message, 'error');
         }
       }
     }
 
     // --- PEDIDOS ---
+    let pedidosAdmin = [];
+
+    function filtrarPedidos() {
+      const busca = document.getElementById('busca-pedidos').value.trim().toLowerCase();
+      const status = document.getElementById('filtro-status-pedidos').value;
+      const dataFiltro = document.getElementById('filtro-data-pedidos').value;
+      const pedidosFiltrados = pedidosAdmin.filter(pedido => {
+        const correspondeBusca = !busca || `${pedido.numero_pedido} ${pedido.cliente_nome} ${pedido.cliente_email || ''}`.toLowerCase().includes(busca);
+        const correspondeStatus = !status || pedido.status === status;
+        const correspondeData = !dataFiltro || new Date(pedido.data_pedido).toISOString().slice(0, 10) === dataFiltro;
+        return correspondeBusca && correspondeStatus && correspondeData;
+      });
+      renderizarPedidos(pedidosFiltrados);
+    }
+
+    function renderizarPedidos(pedidos) {
+      const tbody = document.getElementById('tabela-pedidos');
+      if (!pedidos.length) {
+        tbody.innerHTML = '<tr><td class="p-4 text-slate-400 text-center" colspan="7">Nenhum pedido encontrado.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = pedidos.map(pedido => {
+        const data = new Date(pedido.data_pedido).toLocaleDateString('pt-BR');
+        const statusBadge = {
+          pendente: '<span class="bg-amber-100 text-amber-700 px-3 py-1 rounded-lg text-xs font-bold">Pendente</span>',
+          confirmado: '<span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-lg text-xs font-bold">Confirmado</span>',
+          em_entrega: '<span class="bg-orange-100 text-orange-700 px-3 py-1 rounded-lg text-xs font-bold">Em entrega</span>',
+          entregue: '<span class="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-lg text-xs font-bold">Entregue</span>',
+          cancelado: '<span class="bg-red-100 text-red-700 px-3 py-1 rounded-lg text-xs font-bold">Cancelado</span>'
+        }[pedido.status] || pedido.status;
+        return `<tr class="border-b hover:bg-slate-50">
+          <td class="p-4 font-mono font-bold text-slate-900">${pedido.numero_pedido}</td>
+          <td class="p-4"><div class="font-bold text-slate-900">${pedido.cliente_nome}</div><div class="text-xs text-slate-500">${pedido.cliente_email || '—'}</div></td>
+          <td class="p-4 font-bold text-emerald-600">R$ ${Number(pedido.valor_total).toFixed(2).replace('.', ',')}</td>
+          <td class="p-4">${statusBadge}</td>
+          <td class="p-4 text-sm text-slate-600">${data}</td>
+          <td class="p-4"><textarea id="nota-pedido-${pedido.id}" class="w-44 border border-slate-300 rounded-lg p-2 text-xs" placeholder="Nota interna">${pedido.notas || ''}</textarea><button onclick="salvarNotaPedido(${pedido.id})" class="block mt-1 text-xs font-bold text-amber-700 hover:underline">Salvar nota</button></td>
+          <td class="p-4 text-right"><select onchange="alterarStatusPedido(${pedido.id}, this.value)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1 rounded-lg text-xs font-bold"><option value="">Mudar Status</option><option value="confirmado" ${pedido.status === 'confirmado' ? 'selected' : ''}>Confirmar</option><option value="em_entrega" ${pedido.status === 'em_entrega' ? 'selected' : ''}>Em Entrega</option><option value="entregue" ${pedido.status === 'entregue' ? 'selected' : ''}>Entregue</option><option value="cancelado" ${pedido.status === 'cancelado' ? 'selected' : ''}>Cancelar</option></select>${pedido.cliente_telefone ? `<a href="https://wa.me/${pedido.cliente_telefone.replace(/\D/g, '')}?text=${encodeURIComponent(`Olá ${pedido.cliente_nome}, seu pedido ${pedido.numero_pedido} está ${pedido.status}.`)}" target="_blank" rel="noopener" class="block mt-2 text-xs font-bold text-emerald-700 hover:underline">Notificar WhatsApp</a>` : ''}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function salvarNotaPedido(id) {
+      const notas = document.getElementById(`nota-pedido-${id}`).value.trim();
+      const { error } = await supabaseClient.from('pedidos').update({ notas }).eq('id', id);
+      if (error) return mostrarAlerta('Erro ao salvar nota: ' + error.message, 'error');
+      const pedido = pedidosAdmin.find(item => item.id === id);
+      if (pedido) pedido.notas = notas;
+      mostrarAlerta('Nota salva.', 'success');
+    }
+
     async function carregarPedidos() {
       try {
-        const { data: pedidos } = await supabaseClient.from('pedidos').select('*').order('data_pedido', { ascending: false });
+        const { data: pedidos, error } = await supabaseClient.from('pedidos').select('*').order('data_pedido', { ascending: false });
+        if (error) throw error;
+        pedidosAdmin = pedidos || [];
         
-        if (!pedidos || pedidos.length === 0) {
-          document.getElementById('tabela-pedidos').innerHTML = '<tr><td class="p-4 text-slate-400 text-center" colspan="6">Nenhum pedido ainda.</td></tr>';
+        if (!pedidosAdmin.length) {
+          document.getElementById('tabela-pedidos').innerHTML = '<tr><td class="p-4 text-slate-400 text-center" colspan="7">Nenhum pedido ainda.</td></tr>';
           document.getElementById('stat-pedidos-pendentes').innerText = '0';
           document.getElementById('stat-pedidos-total').innerText = '0';
           document.getElementById('stat-faturamento-total').innerText = 'R$ 0,00';
@@ -821,55 +906,20 @@
         }
 
         // Calcula estatísticas
-        const pendentes = pedidos.filter(p => p.status === 'pendente').length;
-        const faturamentoTotal = pedidos.reduce((sum, p) => sum + p.valor_total, 0);
-        const ticketMedio = faturamentoTotal / pedidos.length;
+        const pendentes = pedidosAdmin.filter(p => p.status === 'pendente').length;
+        const faturamentoTotal = pedidosAdmin.reduce((sum, p) => sum + Number(p.valor_total), 0);
+        const ticketMedio = faturamentoTotal / pedidosAdmin.length;
 
         document.getElementById('stat-pedidos-pendentes').innerText = pendentes;
-        document.getElementById('stat-pedidos-total').innerText = pedidos.length;
+        document.getElementById('stat-pedidos-total').innerText = pedidosAdmin.length;
         document.getElementById('stat-faturamento-total').innerText = `R$ ${faturamentoTotal.toFixed(2).replace('.', ',')}`;
         document.getElementById('stat-ticket-medio').innerText = `R$ ${ticketMedio.toFixed(2).replace('.', ',')}`;
 
-        // Renderiza tabela
-        const tbody = document.getElementById('tabela-pedidos');
-        tbody.innerHTML = '';
-
-        pedidos.forEach(pedido => {
-          const data = new Date(pedido.data_pedido).toLocaleDateString('pt-BR');
-          const statusBadge = {
-            'pendente': '<span class="bg-amber-100 text-amber-700 px-3 py-1 rounded-lg text-xs font-bold">⏳ Pendente</span>',
-            'confirmado': '<span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-lg text-xs font-bold">✅ Confirmado</span>',
-            'em_entrega': '<span class="bg-orange-100 text-orange-700 px-3 py-1 rounded-lg text-xs font-bold">🚚 Entregando</span>',
-            'entregue': '<span class="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-lg text-xs font-bold">✓ Entregue</span>',
-            'cancelado': '<span class="bg-red-100 text-red-700 px-3 py-1 rounded-lg text-xs font-bold">✗ Cancelado</span>'
-          }[pedido.status] || pedido.status;
-
-          tbody.innerHTML += `
-            <tr class="border-b hover:bg-slate-50">
-              <td class="p-4 font-mono font-bold text-slate-900">${pedido.numero_pedido}</td>
-              <td class="p-4">
-                <div class="font-bold text-slate-900">${pedido.cliente_nome}</div>
-                <div class="text-xs text-slate-500">${pedido.cliente_email || '—'}</div>
-              </td>
-              <td class="p-4 font-bold text-emerald-600">R$ ${pedido.valor_total.toFixed(2).replace('.', ',')}</td>
-              <td class="p-4">${statusBadge}</td>
-              <td class="p-4 text-sm text-slate-600">${data}</td>
-              <td class="p-4 text-right">
-                <select onchange="alterarStatusPedido(${pedido.id}, this.value)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1 rounded-lg text-xs font-bold">
-                  <option value="">Mudar Status</option>
-                  <option value="confirmado" ${pedido.status === 'confirmado' ? 'selected' : ''}>Confirmar</option>
-                  <option value="em_entrega" ${pedido.status === 'em_entrega' ? 'selected' : ''}>Em Entrega</option>
-                  <option value="entregue" ${pedido.status === 'entregue' ? 'selected' : ''}>Entregue</option>
-                  <option value="cancelado" ${pedido.status === 'cancelado' ? 'selected' : ''}>Cancelar</option>
-                </select>
-              </td>
-            </tr>
-          `;
-        });
+        renderizarPedidos(pedidosAdmin);
 
         lucide.createIcons();
       } catch(e) {
-        alert('Erro ao carregar pedidos: ' + e.message);
+        mostrarAlerta('Erro ao carregar pedidos: ' + e.message, 'error');
       }
     }
 
@@ -881,7 +931,7 @@
         carregarPedidos();
         carregarMaisVendidos();
       } catch(e) {
-        alert('Erro: ' + e.message);
+        mostrarAlerta('Erro: ' + e.message, 'error');
       }
     }
 

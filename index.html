@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 
   <title>PetShop Express | Delivery de Rações</title>
+  <meta name="description" content="PetShop Express: rações, medicamentos, brinquedos e acessórios com entrega rápida em Mongaguá e região.">
+  <meta name="theme-color" content="#020617">
+  <link rel="canonical" href="./index.html">
 
   <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/616/616430.png" />
 
@@ -224,6 +227,22 @@
   <i data-lucide="message-circle"></i>
 </a>
 
+<button onclick="abrirAcompanhamentoPedido()" class="fixed bottom-24 right-6 bg-white hover:bg-slate-100 text-slate-800 px-4 py-3 rounded-xl shadow-xl z-40 font-bold text-sm border border-slate-200">
+  Acompanhar pedido
+</button>
+
+<div id="modal-acompanhamento" onclick="fecharAcompanhamentoPedido()" class="fixed inset-0 bg-slate-900/70 z-50 hidden items-center justify-center p-4">
+  <div onclick="event.stopPropagation()" class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-6">
+    <div class="flex items-center justify-between mb-5">
+      <h3 class="text-xl font-black text-slate-900">Acompanhar pedido</h3>
+      <button onclick="fecharAcompanhamentoPedido()" class="text-slate-500 text-xl">&times;</button>
+    </div>
+    <input id="numero-pedido-consulta" type="text" placeholder="Ex.: PED-123456789" class="w-full border border-slate-300 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-amber-400 uppercase">
+    <button onclick="consultarPedido()" class="w-full mt-3 bg-amber-400 hover:bg-amber-300 text-slate-950 px-4 py-3 rounded-xl font-bold">Consultar status</button>
+    <div id="resultado-pedido-consulta" class="mt-5 text-sm text-slate-600"></div>
+  </div>
+</div>
+
 
 <div id="barra-carrinho-flutuante" onclick="abrirCarrinho()" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-6 py-4 rounded-2xl shadow-2xl flex items-center justify-between gap-6 cursor-pointer hidden min-w-[90%] sm:min-w-[380px] border border-slate-800 transition-all transform hover:scale-105">
   <div class="flex items-center gap-3">
@@ -266,11 +285,14 @@
       </h4>
       <div class="space-y-2">
         <input type="text" id="cliente-nome" placeholder="Seu Nome Completo" class="w-full border border-slate-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-amber-400 outline-none text-sm">
+        <input type="tel" id="cliente-telefone" placeholder="WhatsApp para acompanhar o pedido" class="w-full border border-slate-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-amber-400 outline-none text-sm">
         <div class="flex gap-2">
           <input type="text" id="cliente-rua" placeholder="Rua / Avenida" class="w-2/3 border border-slate-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-amber-400 outline-none text-sm">
           <input type="text" id="cliente-numero" placeholder="Número" class="w-1/3 border border-slate-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-amber-400 outline-none text-sm">
         </div>
         <input type="text" id="cliente-bairro" placeholder="Bairro" class="w-full border border-slate-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-amber-400 outline-none text-sm">
+        <input type="text" id="cliente-complemento" placeholder="Complemento (opcional)" class="w-full border border-slate-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-amber-400 outline-none text-sm">
+        <input type="text" id="cliente-referencia" placeholder="Ponto de referência (opcional)" class="w-full border border-slate-300 rounded-xl px-4 py-2 focus:ring-2 focus:ring-amber-400 outline-none text-sm">
       </div>
     </div>
 
@@ -427,6 +449,14 @@
       if (errProd) throw errProd;
       listaProdutosGeral = produtosData || [];
 
+      const { data: avaliacoesData } = await supabaseClient.from('avaliacoes').select('produto_id, classificacao, comentario, cliente_nome').eq('aprovada', true);
+      const avaliacoesPorProduto = {};
+      (avaliacoesData || []).forEach(avaliacao => {
+        if (!avaliacoesPorProduto[avaliacao.produto_id]) avaliacoesPorProduto[avaliacao.produto_id] = [];
+        avaliacoesPorProduto[avaliacao.produto_id].push(avaliacao);
+      });
+      listaProdutosGeral = listaProdutosGeral.map(produto => ({ ...produto, avaliacoes: avaliacoesPorProduto[produto.id] || [] }));
+
       renderizarVitrine(listaProdutosGeral);
     } catch (erro) {
       console.error('Erro Supabase:', erro.message);
@@ -457,18 +487,6 @@
   }
 
   // 5. Renderiza Vitrine Dinâmica
-  function emojiPorCategoria(slug) {
-    const emojis = {
-      racao: '🍖',
-      racoes: '🍖',
-      brinquedos: '🧸',
-      medicamentos: '💊',
-      acessorios: '🦴',
-      higiene: '🧼'
-    };
-    return emojis[slug] || '🐾';
-  }
-
   function renderizarVitrine(produtos) {
     const vitrine = document.getElementById('vitrine-dinamica');
     vitrine.innerHTML = ''; 
@@ -493,6 +511,7 @@
                   <span class="text-xs font-bold text-${produto.tag_cor || 'amber-600'} uppercase">${produto.tag_texto || 'Destaque'}</span>
                   <h3 class="font-black text-xl mt-2 line-clamp-2">${produto.nome}</h3>
                   <p class="text-sm text-slate-500 mt-2 line-clamp-2">${produto.descricao}</p>
+                  ${produto.avaliacoes.length ? `<p class="text-sm text-amber-500 mt-2">${'★'.repeat(Math.round(produto.avaliacoes.reduce((total, avaliacao) => total + avaliacao.classificacao, 0) / produto.avaliacoes.length))} <span class="text-slate-500">(${produto.avaliacoes.length})</span></p>` : '<p class="text-xs text-slate-400 mt-2">Ainda sem avaliações</p>'}
                 </div>
                 <div class="flex items-center justify-between mt-4">
                   <span class="text-3xl font-black text-emerald-600">R$ ${Number(produto.preco).toFixed(2).replace('.', ',')}</span>
@@ -511,7 +530,7 @@
       const secaoHtml = `
         <div class="mb-16">
           <div class="flex items-center justify-between mb-5">
-            <h3 class="text-2xl font-black text-slate-900">${categoria.emoji || emojiPorCategoria(categoria.slug)} ${categoria.titulo}</h3>
+            <h3 class="text-2xl font-black text-slate-900">${categoria.titulo}</h3>
           </div>
           <div class="flex gap-6 overflow-x-auto pb-4 scrollbar-hide">
             ${cartoesHtml}
@@ -638,6 +657,30 @@
     document.body.classList.remove('overflow-hidden');
   }
 
+  function abrirAcompanhamentoPedido() {
+    document.getElementById('modal-acompanhamento').classList.remove('hidden');
+    document.getElementById('modal-acompanhamento').classList.add('flex');
+  }
+
+  function fecharAcompanhamentoPedido() {
+    document.getElementById('modal-acompanhamento').classList.add('hidden');
+    document.getElementById('modal-acompanhamento').classList.remove('flex');
+  }
+
+  async function consultarPedido() {
+    const numero = document.getElementById('numero-pedido-consulta').value.trim().toUpperCase();
+    const resultado = document.getElementById('resultado-pedido-consulta');
+    if (!numero) return;
+    resultado.innerText = 'Consultando...';
+    const { data, error } = await supabaseClient.from('pedidos').select('numero_pedido, status, data_pedido').eq('numero_pedido', numero).maybeSingle();
+    if (error || !data) {
+      resultado.innerText = 'Pedido não encontrado. Confira o número informado.';
+      return;
+    }
+    const status = { pendente: 'Recebido', confirmado: 'Confirmado', em_entrega: 'Em entrega', entregue: 'Entregue', cancelado: 'Cancelado' }[data.status] || data.status;
+    resultado.innerHTML = `<p class="font-bold text-slate-900">Pedido ${data.numero_pedido}</p><p class="mt-2">Status: <strong class="text-amber-600">${status}</strong></p><p class="text-xs mt-1">Recebido em ${new Date(data.data_pedido).toLocaleString('pt-BR')}</p>`;
+  }
+
   function alterarQuantidade(idProduto, mudanca) {
     const itemIndex = carrinho.findIndex(item => item.id === idProduto);
     if (itemIndex > -1) {
@@ -682,6 +725,18 @@
 
       // Calcula desconto
       const subtotal = carrinho.reduce((sum, item) => sum + (item.preco * item.quantidade), 0);
+      if (data.data_expiracao && new Date(data.data_expiracao + 'T23:59:59') < new Date()) {
+        msgElement.innerText = '❌ Cupom expirado';
+        infoElement.classList.add('hidden');
+        cupomAplicado = null;
+        return;
+      }
+      if (Number(data.valor_minimo) > subtotal) {
+        msgElement.innerText = `❌ Compra mínima de R$ ${Number(data.valor_minimo).toFixed(2).replace('.', ',')}`;
+        infoElement.classList.add('hidden');
+        cupomAplicado = null;
+        return;
+      }
       let desconto = 0;
 
       if (data.tipo === 'percentual') {
@@ -881,8 +936,11 @@
     const rua = document.getElementById('cliente-rua').value.trim();
     const numero = document.getElementById('cliente-numero').value.trim();
     const bairro = document.getElementById('cliente-bairro').value.trim();
+    const telefone = document.getElementById('cliente-telefone').value.trim();
+    const complemento = document.getElementById('cliente-complemento').value.trim();
+    const referencia = document.getElementById('cliente-referencia').value.trim();
 
-    if (!nome || !rua || !numero || !bairro) {
+    if (!nome || !rua || !numero || !bairro || !telefone) {
       mostrarAlerta('Por favor, preencha todos os campos do endereço para enviar o pedido.', 'warning');
       return;
     }
@@ -906,7 +964,9 @@
     
     mensagem += `*DADOS DO CLIENTE:*\n`;
     mensagem += `Nome: ${nome}\n`;
-    mensagem += `Endereço: ${rua}, ${numero} - ${bairro}\n\n`;
+    mensagem += `Endereço: ${rua}, ${numero} - ${bairro}${complemento ? ` - ${complemento}` : ''}\n`;
+    if (referencia) mensagem += `Referência: ${referencia}\n`;
+    mensagem += `WhatsApp: ${telefone}\n\n`;
     
     mensagem += `*RESUMO DO PEDIDO:*\n`;
 
@@ -949,10 +1009,12 @@
         numero_pedido: numeroPedido,
         cliente_nome: nome,
         cliente_email: document.getElementById('cliente-email')?.value || '',
-        cliente_telefone: '',
+        cliente_telefone: telefone,
         endereco_rua: rua,
         endereco_numero: numero,
         endereco_bairro: bairro,
+        endereco_complemento: complemento,
+        endereco_referencia: referencia,
         itens: carrinho,
         subtotal: valorTotal,
         cupom_codigo: cupomAplicado ? cupomAplicado.codigo : null,
