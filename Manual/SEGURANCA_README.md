@@ -91,6 +91,14 @@ O login do cliente é opcional. Quem não criar conta continua podendo comprar c
 
 Se a confirmação de e-mail estiver ativada no Supabase Auth, o cliente deverá confirmar o e-mail antes do primeiro login.
 
+### 6️⃣ Preparar a tabela de pedidos para o checkout atual
+
+Se aparecer uma mensagem informando que o pedido não pôde ser salvo, execute o arquivo `MIGRACAO_PEDIDOS_COMPLETA.sql` no SQL Editor do mesmo projeto Supabase configurado no `config.js` do site.
+
+Essa migração adiciona os campos de pagamento, dados complementares do endereço e vínculo do cliente. Ela também cria a permissão de `INSERT` necessária para pedidos feitos por visitantes.
+
+Não execute o SQL em outro projeto Supabase. O site publicado usa o projeto definido em `SUPABASE_URL` no `config.js` da pasta publicada.
+
 ---
 
 ## 🔒 Boas Práticas de Segurança

@@ -1128,7 +1128,9 @@
 
       if (error) {
         console.error('Erro ao salvar pedido:', error);
-        mostrarAlerta('Pedido criado, mas não foi salvo no banco. Tente novamente mais tarde.', 'warning');
+        const detalhe = [error.message, error.details, error.hint].filter(Boolean).join(' ');
+        mostrarAlerta('Não foi possível salvar o pedido no banco. ' + (detalhe || 'Verifique a configuração do Supabase.'), 'error');
+        return;
       } else {
         if (formaPagamento === 'pix' && pedidoCriado?.id) {
           const { data: cobrancaPix, error: erroPix } = await supabaseClient.functions.invoke('criar-cobranca-pix', {

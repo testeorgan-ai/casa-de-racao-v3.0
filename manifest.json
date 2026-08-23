@@ -1,0 +1,20 @@
+{
+  "name": "PetShop Express",
+  "short_name": "PetShop Express",
+  "description": "Racoes, medicamentos, brinquedos e acessorios para seu pet.",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#f59e0b",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
