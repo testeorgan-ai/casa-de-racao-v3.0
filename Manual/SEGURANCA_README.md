@@ -72,8 +72,24 @@ O nome do bucket precisa ser exatamente `produtos-imagens`, pois é o nome confi
 - Abra `login.html` → deve fazer login normalmente
 - Abra `admin.html` → deve abrir o painel normalmente
 - No painel, teste o upload de uma imagem de banner e de um produto
+- No site, teste criar uma conta de cliente e fazer login
+- Faça um pedido logado e confirme o vínculo do cliente no banco
 
 Se ver mensagem de erro **"arquivo config.js não encontrado"**, significa que você ainda não criou o arquivo.
+
+### 5️⃣ Ativar o vínculo de clientes nos pedidos
+
+Para salvar no pedido a conta do cliente autenticado, execute no SQL Editor do Supabase:
+
+```sql
+-- Arquivo: MIGRACAO_CLIENTES_AUTH.sql
+ALTER TABLE pedidos
+   ADD COLUMN IF NOT EXISTS cliente_user_id UUID REFERENCES auth.users(id);
+```
+
+O login do cliente é opcional. Quem não criar conta continua podendo comprar como visitante. O site salva o nome e o WhatsApp no cadastro e usa o `cliente_user_id` para identificar compras futuras.
+
+Se a confirmação de e-mail estiver ativada no Supabase Auth, o cliente deverá confirmar o e-mail antes do primeiro login.
 
 ---
 

@@ -49,6 +49,9 @@
 </div>
 
 <header class="hero-bg text-white relative overflow-hidden">
+  <button id="btn-conta-cliente" onclick="abrirModalConta()" class="absolute top-5 right-4 md:right-8 z-10 bg-white/10 hover:bg-white/20 border border-white/20 px-4 py-2 rounded-xl font-bold text-sm transition">
+    Entrar ou criar conta
+  </button>
   <div class="max-w-7xl mx-auto px-4 py-20">
     <div class="grid lg:grid-cols-2 gap-14 items-center">
       
@@ -378,6 +381,26 @@
   </div>
 </div>
 
+<div id="modal-conta-cliente" onclick="fecharModalConta()" class="fixed inset-0 bg-slate-900/70 z-50 hidden items-center justify-center p-4">
+  <div onclick="event.stopPropagation()" class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-6">
+    <div class="flex items-center justify-between mb-5">
+      <h3 id="titulo-conta-cliente" class="text-2xl font-black text-slate-900">Entrar na sua conta</h3>
+      <button onclick="fecharModalConta()" class="text-slate-500 hover:text-slate-700 text-2xl">&times;</button>
+    </div>
+    <div id="campos-cadastro-cliente" class="hidden space-y-3 mb-3">
+      <input id="cliente-conta-nome" type="text" placeholder="Seu nome completo" class="w-full border border-slate-300 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-amber-400">
+      <input id="cliente-conta-telefone" type="tel" placeholder="Seu WhatsApp" class="w-full border border-slate-300 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-amber-400">
+    </div>
+    <div class="space-y-3">
+      <input id="cliente-conta-email" type="email" placeholder="Seu e-mail" class="w-full border border-slate-300 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-amber-400">
+      <input id="cliente-conta-senha" type="password" placeholder="Senha (mínimo de 6 caracteres)" minlength="6" class="w-full border border-slate-300 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-amber-400">
+    </div>
+    <button id="btn-enviar-conta" onclick="enviarFormularioConta()" class="w-full mt-5 bg-amber-400 hover:bg-amber-300 text-slate-950 px-4 py-3 rounded-xl font-bold">Entrar</button>
+    <button id="btn-alternar-conta" onclick="alternarModoConta()" class="w-full mt-3 text-sm text-slate-500 hover:text-slate-900">Ainda não tenho conta</button>
+    <button id="btn-sair-conta" onclick="sairDaConta()" class="hidden w-full mt-3 text-sm text-red-600 hover:text-red-800">Sair da conta</button>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
   function mostrarAlerta(mensagem, tipo = 'info') {
@@ -397,6 +420,8 @@
   let listaCategoriasGeral = []; 
   let carrinho = [];
   let cupomAplicado = null;  // Armazena cupom aplicado: {codigo, valor, tipo, desconto_total}
+  let usuarioCliente = null;
+  let modoCadastroCliente = false;
 
   // 2.5 Carregar carrinho do localStorage
   function carregarCarrinhoDoLocalstorage() {
@@ -422,10 +447,85 @@
 
   // 3. Inicialização
   async function iniciarSistema() {
+    await carregarContaCliente();
     carregarCarrinhoDoLocalstorage();  // Carrega carrinho salvo
     await buscarDadosDoBanco();
     configurarFormaPagamento();
     configurarBusca(); 
+  }
+
+  async function carregarContaCliente() {
+    const { data } = await supabaseClient.auth.getUser();
+    usuarioCliente = data.user || null;
+    atualizarBotaoConta();
+    if (usuarioCliente) preencherDadosCliente(usuarioCliente);
+  }
+
+  function atualizarBotaoConta() {
+    const botao = document.getElementById('btn-conta-cliente');
+    if (botao) botao.innerText = usuarioCliente ? `Olá, ${usuarioCliente.user_metadata?.nome || 'cliente'}` : 'Entrar ou criar conta';
+  }
+
+  function preencherDadosCliente(usuario) {
+    const nome = usuario.user_metadata?.nome || '';
+    const telefone = usuario.user_metadata?.telefone || '';
+    document.getElementById('cliente-nome').value = document.getElementById('cliente-nome').value || nome;
+    document.getElementById('cliente-telefone').value = document.getElementById('cliente-telefone').value || telefone;
+  }
+
+  function abrirModalConta() {
+    const modal = document.getElementById('modal-conta-cliente');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    document.body.classList.add('overflow-hidden');
+    atualizarModoConta();
+  }
+
+  function fecharModalConta() {
+    document.getElementById('modal-conta-cliente').classList.add('hidden');
+    document.getElementById('modal-conta-cliente').classList.remove('flex');
+    document.body.classList.remove('overflow-hidden');
+  }
+
+  function alternarModoConta() {
+    modoCadastroCliente = !modoCadastroCliente;
+    atualizarModoConta();
+  }
+
+  function atualizarModoConta() {
+    const logado = Boolean(usuarioCliente);
+    document.getElementById('titulo-conta-cliente').innerText = logado ? 'Sua conta' : (modoCadastroCliente ? 'Criar conta' : 'Entrar na sua conta');
+    document.getElementById('campos-cadastro-cliente').classList.toggle('hidden', logado || !modoCadastroCliente);
+    document.getElementById('btn-enviar-conta').classList.toggle('hidden', logado);
+    document.getElementById('btn-alternar-conta').classList.toggle('hidden', logado);
+    document.getElementById('btn-sair-conta').classList.toggle('hidden', !logado);
+    document.getElementById('btn-enviar-conta').innerText = modoCadastroCliente ? 'Criar conta' : 'Entrar';
+    document.getElementById('btn-alternar-conta').innerText = modoCadastroCliente ? 'Já tenho uma conta' : 'Ainda não tenho conta';
+  }
+
+  async function enviarFormularioConta() {
+    const email = document.getElementById('cliente-conta-email').value.trim();
+    const senha = document.getElementById('cliente-conta-senha').value;
+    if (!email || senha.length < 6) return mostrarAlerta('Informe um e-mail e uma senha com pelo menos 6 caracteres.', 'warning');
+    const nome = document.getElementById('cliente-conta-nome').value.trim();
+    const telefone = document.getElementById('cliente-conta-telefone').value.trim();
+    const resposta = modoCadastroCliente
+      ? await supabaseClient.auth.signUp({ email, password: senha, options: { data: { nome, telefone } } })
+      : await supabaseClient.auth.signInWithPassword({ email, password: senha });
+    if (resposta.error) return mostrarAlerta('Não foi possível concluir: ' + resposta.error.message, 'error');
+    usuarioCliente = resposta.data.user;
+    if (!usuarioCliente) return mostrarAlerta('Cadastro criado. Confirme seu e-mail para entrar.', 'info');
+    preencherDadosCliente(usuarioCliente);
+    atualizarBotaoConta();
+    fecharModalConta();
+    mostrarAlerta(modoCadastroCliente ? 'Conta criada com sucesso!' : 'Login realizado com sucesso!', 'success');
+  }
+
+  async function sairDaConta() {
+    await supabaseClient.auth.signOut();
+    usuarioCliente = null;
+    atualizarBotaoConta();
+    fecharModalConta();
   }
 
   // 4. Busca Dados
@@ -1007,6 +1107,7 @@
       const numeroPedido = `PED-${Date.now()}`;
       const { data: pedidoCriado, error } = await supabaseClient.from('pedidos').insert([{
         numero_pedido: numeroPedido,
+        cliente_user_id: usuarioCliente?.id || null,
         cliente_nome: nome,
         cliente_email: document.getElementById('cliente-email')?.value || '',
         cliente_telefone: telefone,
